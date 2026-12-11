@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador examen RITE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#00463c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Simulador RITE">
+<meta name="claude:search" content="Simulador de examen tipo test del carné de instalaciones térmicas (RITE) con 500 preguntas explicadas de conocimientos básicos y específicos. Cada persona crea su usuario en el móvil, hace exámenes de 40 preguntas con cronómetro de 90 minutos, practica por temas y repasa sus fallos con la explicación de cada opción. Guarda el historial y las estadísticas en el propio navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--g2:light-dark(#0a5c50,#0f6b5d);--lime:#e6f5c8;--co:#ff6f59;--bg:light-dark(#ffffff,#0b1a17);--ink:light-dark(#10201d,#e8efe9);--mut:light-dark(#5b6b67,#9fb1ab);--ln:light-dark(#dfe6e3,#24352f);--card:light-dark(#f5f8f6,#12241f);--okb:light-dark(#e6f5c8,#1d3a1b);--okt:light-dark(#1e5b12,#bde59c);--kob:light-dark(#ffe3dd,#3d1d17);--kot:light-dark(#9a2b17,#ffb3a6);--wb:light-dark(#fff4d6,#3a3016);--wt:light-dark(#7a5300,#f3d28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--g);color:#fff}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+header .brand{font:700 19px/1.1 "Inter Tight",sans-serif;flex:1}
+header .brand small{display:block;font:500 13px Inter,sans-serif;color:var(--lime);opacity:.85}
+header button{background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:10px;min-height:44px;padding:0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--g);color:#fff;font-weight:600;text-align:center}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--ln)}
+.btn.co{background:var(--co);color:#2a0d07}
+.btn.lime{background:var(--lime);color:var(--g)}
+.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);font-size:16px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.muted{color:var(--mut);font-size:14px}
+.err{color:var(--kot);background:var(--kob);padding:8px 12px;border-radius:10px;font-size:14px;margin-top:10px}
+.panel{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px}
+main{padding-bottom:60px}
+</style>
+<header><div class="wrap"><div class="brand">Simulador RITE<small id="who">Instalaciones térmicas en edificios</small></div><button id="homeBtn" hidden>Inicio</button><button id="outBtn" hidden>Salir</button></div></header>
+
+<style>
+.hero{background:var(--g);color:#fff;padding:28px 0 34px}
+.hero h1{font-size:clamp(30px,6vw,46px);max-width:15ch}
+.hero p{color:var(--lime);max-width:60ch;margin:12px 0 0}
+.auth{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:-18px}
+@media(min-width:760px){.auth{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.rules li{margin:4px 0}
+</style>
+<main id="app"><section class="hero"><div class="wrap"><h1>Cargando preguntas…</h1><p id="loadMsg">Descargando el banco de preguntas.</p></div></section></main>
+
+<style>
+.dash{display:grid;gap:16px;margin-top:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.kpi b{display:block;font:700 30px/1.1 "Inter Tight",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.menu button{display:block;text-align:left;border:1px solid var(--ln);background:var(--bg);border-radius:16px;padding:16px;min-height:96px}
+.menu button b{display:block;font:700 19px "Inter Tight",sans-serif;margin-bottom:4px}
+.menu button.main{background:var(--g);color:#fff;border-color:var(--g)}
+.menu button.main span{color:var(--lime)}
+.menu button span{font-size:14px;color:var(--mut)}
+/* examen */
+.bar{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 8px #0003}
+.bar .wrap{display:flex;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap}
+.clock{font:700 24px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.clock.low{color:var(--co)}
+.bar .prog{flex:1;font-size:14px;color:var(--lime)}
+.qcard{margin:18px 0;padding:18px;border:1px solid var(--ln);border-radius:16px}
+.qhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut);margin-bottom:8px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;background:var(--card);border:1px solid var(--ln);color:var(--ink)}
+.pill.w{background:var(--wb);color:var(--wt);border-color:transparent}
+.pill.ok{background:var(--okb);color:var(--okt);border-color:transparent}
+.pill.ko{background:var(--kob);color:var(--kot);border-color:transparent}
+.qtext{font-size:17px;font-weight:600;line-height:1.45}
+.data{background:var(--card);border-left:4px solid var(--g2);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14.5px}
+.figs{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.figs img{max-width:100%;max-height:260px;border:1px solid var(--ln);border-radius:8px;background:#fff}
+table.t{border-collapse:collapse;font-size:14px;margin:8px 0}table.t td,table.t th{border:1px solid var(--ln);padding:4px 8px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:flex;gap:10px;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);min-height:52px;align-items:flex-start}
+.opt .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--card);border:1px solid var(--ln)}
+.opt[aria-pressed=true]{border-color:var(--g2);background:light-dark(#eef7f3,#15312a)}
+.opt[aria-pressed=true] .l{background:var(--g);color:#fff;border-color:var(--g)}
+.opt.ok{border-color:#3d8b2f;background:var(--okb)}
+.opt.ko{border-color:var(--co);background:var(--kob)}
+.qnav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.qnav .btn{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.grid button{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);font-weight:600;font-size:14px;position:relative}
+.grid button.ans{background:var(--g);color:#fff;border-color:var(--g)}
+.grid button.cur{outline:3px solid var(--co)}
+.grid button.mk::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--co)}
+.grid button.r-ok{background:var(--okb);color:var(--okt);border-color:transparent}
+.grid button.r-ko{background:var(--kob);color:var(--kot);border-color:transparent}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0}
+/* explicaciones */
+.ex{margin-top:12px;display:grid;gap:6px;font-size:15px}
+.ex .y{background:var(--okb);color:var(--okt);padding:8px 12px;border-radius:10px}
+.ex .n{background:var(--kob);color:var(--kot);padding:8px 12px;border-radius:10px}
+.calc{background:var(--wb);color:var(--ink);padding:8px 12px;border-radius:10px;font-size:14.5px}
+.calc div{margin:2px 0}
+.note{background:var(--card);border:1px dashed var(--ln);padding:8px 12px;border-radius:10px;font-size:14px}
+.dud{background:var(--wb);color:var(--wt);padding:8px 12px;border-radius:10px;font-size:14px}
+.ref{font-size:13px;color:var(--mut)}
+.cu{display:inline-block;background:#f39c33;color:#fff;font-size:12px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:4px}
+.mine{font-size:14px;font-weight:600;margin-top:10px}
+/* resultados */
+.score{background:var(--g);color:#fff;padding:24px 0}
+.score .big{font:700 64px/1 "Inter Tight",sans-serif}
+.score .pass{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;font-weight:700}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);text-align:left;width:100%}
+.row small{color:var(--mut);display:block}
+.barbg{height:10px;background:var(--card);border-radius:6px;overflow:hidden;grid-column:1/-1}
+.barbg i{display:block;height:100%;background:var(--g2)}
+.barbg i.lo{background:var(--co)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.filters button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);font-weight:600;font-size:14px}
+.filters button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:20}
+.dlg .panel{max-width:440px;width:100%;background:var(--bg)}
+.dlg .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.dlg .acts .btn{flex:1}
+svg.chart{width:100%;height:220px;display:block}
+.sec{margin-top:26px}.sec>h2{font-size:24px;margin-bottom:10px}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const NS='rite_app_v1';
+let DB=null, TOP={}, Q=[], QI={}, CH={};
+let me=null, U=null; // usuario actual y sus datos
+let timerId=null;
+
+/* ---------- almacenamiento ---------- */
+let memStore={};
+/* copia de seguridad interna en IndexedDB: si el navegador borra localStorage, se recupera de aquí */
+const IDB={db:null,
+ open(){return new Promise(r=>{try{const q=indexedDB.open('rite_app',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
+ put(k,v){try{if(this.db)this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}},
+ del(k){try{if(this.db)this.db.transaction('kv','readwrite').objectStore('kv').delete(k)}catch(e){}},
+ all(){return new Promise(r=>{try{if(!this.db)return r({});const out={},os=this.db.transaction('kv').objectStore('kv'),c=os.openCursor();c.onsuccess=()=>{const x=c.result;if(x){out[x.key]=x.value;x.continue()}else r(out)};c.onerror=()=>r({})}catch(e){r({})}})}};
+const st={get(k){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return memStore[k]??null},
+ set(k,v){memStore[k]=v;IDB.put(k,JSON.stringify(v));try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
+ del(k){delete memStore[k];IDB.del(k);try{localStorage.removeItem(k)}catch(e){}}};
+let storageOK=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){storageOK=false}
+async function restoreStore(){ // recupera de IndexedDB lo que falte en localStorage
+  if(!await IDB.open())return;const all=await IDB.all();
+  for(const [k,v] of Object.entries(all)){if(!k.startsWith(NS))continue;
+    let have=null;try{have=localStorage.getItem(k)}catch(e){}
+    if(have==null){try{memStore[k]=JSON.parse(v)}catch(e){continue}try{localStorage.setItem(k,v)}catch(e){}}
+    else if(k===NS+':users'){ // une usuarios de las dos copias
+      try{const a=JSON.parse(have),b=JSON.parse(v);const m={...b,...a};localStorage.setItem(k,JSON.stringify(m));memStore[k]=m}catch(e){}}}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+const users=()=>st.get(NS+':users')||{};
+const loadU=n=>{const d=st.get(NS+':u:'+n)||{};d.exams=d.exams||[];d.prac=d.prac||{};d.active=d.active||null;return d};
+const saveU=()=>st.set(NS+':u:'+U._key,U);
+
+/* ---------- utilidades ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OKTAG={B:1,STRONG:1,I:1,EM:1,U:1,SUB:1,SUP:1,BR:1,SPAN:1};
+function rich(html){ // solo etiquetas de formato del propio banco
+  const t=document.createElement('template');t.innerHTML=String(html??'');
+  const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===1){if(!OKTAG[c.tagName]){c.replaceWith(...c.childNodes);walk(n);return}
+    [...c.attributes].forEach(a=>{if(!(c.tagName==='SPAN'&&a.name==='class'))c.removeAttribute(a.name)});walk(c)}else if(c.nodeType!==3)c.remove()})};
+  walk(t.content);const d=document.createElement('div');d.appendChild(t.content);return d.innerHTML;
+}
+const L='abcd';
+const fmtD=ts=>new Date(ts).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const fmtT=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),x=s%60;return `${m}:${String(x).padStart(2,'0')}`};
+const nota1=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function hash(pw,salt){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=5381;for(const c of salt+'|'+pw)h=((h<<5)+h+c.charCodeAt(0))|0;return 'f'+h}
+}
+function dialog(title,body,acts){ // acts:[[texto,clase,fn]]
+  const d=document.createElement('div');d.className='dlg';
+  d.innerHTML=`<div class="panel" role="dialog" aria-modal="true"><h2 style="font-size:22px">${esc(title)}</h2><div style="margin-top:8px">${body}</div><div class="acts"></div></div>`;
+  const box=d.querySelector('.acts');
+  acts.forEach(([t,c,f])=>{const b=document.createElement('button');b.className='btn '+(c||'');b.textContent=t;b.onclick=()=>{d.remove();f&&f()};box.appendChild(b)});
+  document.body.appendChild(d);box.querySelector('button')?.focus();return d;
+}
+
+/* ---------- corrección ---------- */
+function grade(qids,ans){
+  let A=0,F=0,Bl=0;const per={B:{A:0,F:0,Bl:0,n:0},E:{A:0,F:0,Bl:0,n:0}};
+  qids.forEach(id=>{const q=QI[id];if(!q)return;const a=ans[id];const p=per[q.b];p.n++;
+    if(!a){Bl++;p.Bl++}else if(a===q.ok){A++;p.A++}else{F++;p.F++}});
+  const N=qids.filter(id=>QI[id]).length||1;
+  const net=A-F/4;const nota=Math.max(0,net)*10/N;
+  return {A,F,Bl,N,net,nota,per};
+}
+const PASS=8;
+
+/* ---------- historial de respuestas por pregunta ---------- */
+function answerLog(){ // id -> lista de {ts, ok}
+  const log={};
+  U.exams.forEach(e=>e.qids.forEach(id=>{const a=e.ans[id];if(!a||!QI[id])return;(log[id]=log[id]||[]).push({ts:e.end,ok:a===QI[id].ok})}));
+  Object.entries(U.prac).forEach(([id,r])=>{if(!QI[id])return;(r.h||[]).forEach(x=>(log[id]=log[id]||[]).push({ts:x.ts,ok:x.a===QI[id].ok}))});
+  Object.values(log).forEach(l=>l.sort((a,b)=>a.ts-b.ts));
+  return log;
+}
+function seenCount(){const s={};U.exams.forEach(e=>e.qids.forEach(id=>s[id]=(s[id]||0)+1));Object.entries(U.prac).forEach(([id,r])=>s[id]=(s[id]||0)+(r.h||[]).length);return s}
+
+/* ---------- selección proporcional ---------- */
+function pickBlock(b,n,seen){
+  const tops=DB.topics.filter(t=>t.b===b).map(t=>({t:t.t,qs:Q.filter(q=>q.b===b&&q.t===t.t)}));
+  const total=tops.reduce((s,t)=>s+t.qs.length,0);
+  tops.forEach(t=>{t.k=1});let rest=n-tops.length;
+  const share=tops.map(t=>({t,ex:rest*t.qs.length/total}));
+  share.forEach(s=>{s.t.k+=Math.floor(s.ex);s.fr=s.ex-Math.floor(s.ex)});
+  let left=n-tops.reduce((s,t)=>s+t.k,0);
+  share.sort((a,b)=>b.fr-a.fr).forEach(s=>{if(left>0){s.t.k++;left--}});
+  const out=[];
+  tops.forEach(t=>{const pool=shuffle([...t.qs]).sort((x,y)=>(seen[x.id]||0)-(seen[y.id]||0));out.push(...pool.slice(0,Math.min(t.k,pool.length)))});
+  return shuffle(out).map(q=>q.id);
+}
+
+/* ---------- vistas ---------- */
+function setHeader(){
+  $('#who').textContent=me?('Área de '+me):'Instalaciones térmicas en edificios';
+  $('#homeBtn').hidden=!me;$('#outBtn').hidden=!me;
+}
+function stop(){if(timerId){clearInterval(timerId);timerId=null}}
+
+function viewLogin(){
+  stop();me=null;U=null;setHeader();
+  let mode='in';
+  app.innerHTML=`<section class="hero"><div class="wrap"><h1>Prepara el examen del carné RITE</h1>
+  <p>${Q.length} preguntas explicadas de conocimientos básicos y específicos. Exámenes de 40 preguntas en 90 minutos, con la misma corrección que el examen real.</p></div></section>
+  <div class="wrap"><div class="auth">
+   <form class="panel" id="f" autocomplete="on">
+    <div class="tabs"><button type="button" id="tIn" aria-pressed="true">Entrar</button><button type="button" id="tUp" aria-pressed="false">Crear usuario</button></div>
+    <label for="u">Usuario</label><input id="u" autocomplete="username" required maxlength="40">
+    <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+    <div id="p2w" hidden><label for="p2">Repite la contraseña</label><input id="p2" type="password" autocomplete="new-password"></div>
+    <div id="msg"></div>
+    <button class="btn" style="width:100%;margin-top:16px" id="go">Entrar</button>
+   </form>
+   <div class="panel"><h2 style="font-size:22px">Cómo funciona</h2>
+    <ul class="rules"><li>40 preguntas: 20 de conocimientos básicos y 20 de específicos, de todos los temas.</li>
+    <li>90 minutos desde que pulsas Iniciar. Al llegar a cero se entrega solo.</li>
+    <li>Nota = (aciertos − fallos/4) / 4. Las preguntas en blanco no restan. Apruebas con un 8 (32 aciertos netos).</li>
+    <li>Tu usuario y tu historial se guardan solo en este móvil y en este navegador, y la sesión queda abierta hasta que pulses «Salir». Ábrelo siempre desde el mismo navegador (mejor añadiéndolo a la pantalla de inicio). Para cambiar de móvil usa la copia de seguridad.</li></ul>
+    ${storageOK?'':'<div class="err">Este navegador no deja guardar datos: lo que hagas se perderá al cerrar la página.</div>'}
+   </div></div></div>`;
+  const sw=m=>{mode=m;$('#tIn').setAttribute('aria-pressed',m==='in');$('#tUp').setAttribute('aria-pressed',m==='up');$('#p2w').hidden=m==='in';$('#go').textContent=m==='in'?'Entrar':'Crear usuario';$('#msg').innerHTML=''};
+  {const last=st.get(NS+':last'),us0=users();if(last&&us0[last])$('#u').value=us0[last].name}
+  $('#tIn').onclick=()=>sw('in');$('#tUp').onclick=()=>sw('up');
+  $('#f').onsubmit=async ev=>{ev.preventDefault();
+    const u=$('#u').value.trim(),p=$('#p').value,us=users();const key=u.toLowerCase();
+    const bad=t=>$('#msg').innerHTML=`<div class="err">${esc(t)}</div>`;
+    if(!u||!p)return bad('Escribe usuario y contraseña.');
+    if(mode==='up'){
+      if(us[key])return bad('Ese usuario ya existe en este móvil.');
+      if(p.length<4)return bad('La contraseña debe tener al menos 4 caracteres.');
+      if(p!==$('#p2').value)return bad('Las contraseñas no coinciden.');
+      const salt=Math.random().toString(36).slice(2);us[key]={name:u,salt,h:await hash(p,salt),created:Date.now()};st.set(NS+':users',us);
+    }else{
+      if(!us[key])return bad('Ese usuario no existe en este móvil. Si es tu primera vez, pulsa «Crear usuario».');
+      if(await hash(p,us[key].salt)!==us[key].h)return bad('Contraseña incorrecta.');
+    }
+    me=us[key].name;U=loadU(key);U._key=key;st.set(NS+':s',key);st.set(NS+':last',key)
+    viewHome();
+  };
+}
+
+function viewHome(){
+  stop();setHeader();window.scrollTo(0,0);
+  if(U.active){return resumeExam()}
+  const ex=U.exams.filter(e=>e.mode==='sim');const gs=ex.map(e=>grade(e.qids,e.ans));
+  const last=gs.length?gs[gs.length-1].nota:null;const best=gs.length?Math.max(...gs.map(g=>g.nota)):null;
+  const ap=gs.filter(g=>g.nota>=PASS).length;const seen=seenCount();const vis=Object.keys(seen).filter(id=>QI[id]).length;
+  const log=answerLog();const fails=Object.entries(log).filter(([id,l])=>l.some(x=>!x.ok)).length;
+  app.innerHTML=`<section class="hero" style="padding-bottom:22px"><div class="wrap"><h1>Hola, ${esc(me)}</h1><p>${ex.length?`Llevas ${ex.length} simulacro${ex.length>1?'s':''} y has aprobado ${ap}.`:'Aún no has hecho ningún simulacro. Empieza cuando quieras: el reloj no corre hasta que pulses Iniciar.'}</p></div></section>
+  <div class="wrap dash">
+   <div class="kpis">
+    <div class="kpi"><b>${last==null?'—':nota1(last)}</b><span>Última nota</span></div>
+    <div class="kpi"><b>${best==null?'—':nota1(best)}</b><span>Mejor nota</span></div>
+    <div class="kpi"><b>${vis}<small style="font-size:16px;color:var(--mut)"> / ${Q.length}</small></b><span>Preguntas vistas</span></div>
+    <div class="kpi"><b>${fails}</b><span>Preguntas falladas alguna vez</span></div>
+   </div>
+   <div class="menu">
+    <button class="main" id="mSim"><b>Simular examen</b><span>40 preguntas · 90 minutos · corrección real</span></button>
+    <button id="mFal"${fails?'':' disabled style="opacity:.55"'}><b>Repasar mis fallos</b><span>${fails?`Examen con las preguntas que has fallado (${Math.min(40,fails)} de ${fails})`:'Aparecerá cuando falles alguna pregunta'}</span></button>
+    <button id="mPra"><b>Práctica por temas</b><span>Sin reloj, con la corrección al momento</span></button>
+    <button id="mHis"><b>Historial</b><span>${U.exams.length===1?'1 examen guardado':U.exams.length+' exámenes guardados'}</span></button>
+    <button id="mSta"><b>Estadísticas</b><span>Evolución de la nota y temas más flojos</span></button>
+    <button id="mBak"><b>Copia de seguridad</b><span>Pasa tu historial a otro móvil</span></button>
+   </div>
+   ${Object.keys(DB.changes||{}).length?`<p class="muted">Banco actualizado el ${esc(DB.version)}: ${Object.keys(DB.changes).length} clave${Object.keys(DB.changes).length>1?'s':''} corregida${Object.keys(DB.changes).length>1?'s':''} por el profesor. Las notas de tus exámenes ya están recalculadas.</p>`:`<p class="muted">Versión del banco: ${esc(DB.version)}.</p>`}
+  </div>`;
+  $('#mSim').onclick=()=>dialog('Simulacro de examen',`<p>40 preguntas (20 de básicos y 20 de específicos) y 90 minutos. Cada fallo resta 0,25 aciertos; en blanco no resta.</p><p class="muted">Si cierras la página, el reloj sigue corriendo y podrás continuar al volver.</p>`,[['Iniciar','',()=>startExam('sim')],['Cancelar','alt']]);
+  $('#mFal').onclick=()=>fails&&startExam('fal');
+  $('#mPra').onclick=viewPractice;$('#mHis').onclick=viewHistory;$('#mSta').onclick=viewStats;$('#mBak').onclick=viewBackup;
+}
+
+/* ---------- examen ---------- */
+function startExam(mode){
+  const seen=seenCount();let qids;
+  if(mode==='sim'){qids=[...pickBlock('B',20,seen),...pickBlock('E',20,seen)]}
+  else{const log=answerLog();
+    const f=Object.entries(log).filter(([id,l])=>l.some(x=>!x.ok)).map(([id,l])=>({id,still:!l[l.length-1].ok,last:l[l.length-1].ts}));
+    shuffle(f).sort((a,b)=>(b.still-a.still));qids=f.slice(0,40).map(x=>x.id);
+    qids.sort((a,b)=>(QI[a].b>QI[b].b)-(QI[a].b<QI[b].b));}
+  const now=Date.now();
+  U.active={mode,qids,ans:{},mk:{},start:now,deadline:mode==='sim'?now+90*60e3:null,cur:0};saveU();runExam();
+}
+function resumeExam(){runExam()}
+function finishExam(timeUp){
+  const a=U.active;if(!a)return;stop();
+  const end=Math.min(Date.now(),a.deadline||Infinity);
+  const rec={id:'e'+a.start,mode:a.mode,qids:a.qids,ans:a.ans,start:a.start,end,timeUp:!!timeUp};
+  U.exams.push(rec);U.active=null;saveU();viewResult(rec.id,timeUp);
+}
+function runExam(){
+  stop();const a=U.active;setHeader();
+  if(a.deadline&&Date.now()>=a.deadline)return finishExam(true);
+  const N=a.qids.length;
+  app.innerHTML=`<div class="bar"><div class="wrap"><span class="clock" id="clk"></span><span class="prog" id="prg"></span><button class="btn lime" id="fin" style="min-height:44px">Entregar</button></div></div>
+   <div class="wrap"><div id="qbox"></div>
+   <details class="panel" id="gw" style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Todas las preguntas</summary>
+    <div class="legend"><span>Verde: contestada</span><span>Punto naranja: marcada para revisar</span></div><div class="grid" id="grid"></div></details></div>`;
+  const tick=()=>{const el=$('#clk');if(!el)return stop();
+    if(a.deadline){const s=(a.deadline-Date.now())/1000;el.textContent=fmtT(s);el.classList.toggle('low',s<600);if(s<=0)finishExam(true)}
+    else{el.textContent=fmtT((Date.now()-a.start)/1000)}};
+  tick();timerId=setInterval(tick,1000);
+  const draw=()=>{
+    const i=a.cur,id=a.qids[i],q=QI[id];const done=Object.keys(a.ans).length;
+    $('#prg').textContent=`Pregunta ${i+1} de ${N} · ${done} contestada${done===1?'':'s'}`;
+    $('#qbox').innerHTML=qHTML(q,i+1,{exam:true,mine:a.ans[id]})+`<div class="qnav">
+      <button class="btn alt" id="prev"${i?'':' disabled'}>Anterior</button>
+      <button class="btn alt" id="mark">${a.mk[id]?'Quitar marca':'Marcar para revisar'}</button>
+      ${a.ans[id]?'<button class="btn alt" id="clr">Dejar en blanco</button>':''}
+      <button class="btn" id="next">${i<N-1?'Siguiente':'Ir a entregar'}</button></div>`;
+    $('#qbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{a.ans[id]=b.dataset.l;saveU();draw()});
+    $('#prev').onclick=()=>{a.cur--;saveU();draw();scrollTo(0,0)};
+    $('#next').onclick=()=>{if(i<N-1){a.cur++;saveU();draw();scrollTo(0,0)}else askFinish()};
+    $('#mark').onclick=()=>{a.mk[id]=!a.mk[id];saveU();draw()};
+    const c=$('#clr');if(c)c.onclick=()=>{delete a.ans[id];saveU();draw()};
+    $('#grid').innerHTML=a.qids.map((x,k)=>`<button data-k="${k}" class="${a.ans[x]?'ans':''} ${a.mk[x]?'mk':''} ${k===i?'cur':''}" aria-label="Pregunta ${k+1}">${k+1}</button>`).join('');
+    $('#grid').querySelectorAll('button').forEach(b=>b.onclick=()=>{a.cur=+b.dataset.k;saveU();draw();scrollTo(0,0)});
+  };
+  const askFinish=()=>{const done=Object.keys(a.ans).length,bl=N-done,mk=a.qids.filter(x=>a.mk[x]).length;
+    dialog('¿Entregar el examen?',`<p>Has contestado ${done} de ${N}.${bl?` Quedan <b>${bl} en blanco</b> (no restan).`:''}${mk?` Tienes ${mk} marcada${mk>1?'s':''} para revisar.`:''}</p>`,[['Entregar','co',()=>finishExam(false)],['Seguir','alt']])};
+  $('#fin').onclick=askFinish;draw();
+}
+
+/* ---------- tarjeta de pregunta ---------- */
+function qHTML(q,num,o){
+  const tn=DB.topics.find(t=>t.b===q.b&&t.t===q.t)?.name||'';
+  let h=`<article class="qcard"><div class="qhead"><span class="pill">${num}</span><span class="pill">${q.b==='B'?'Básicos':'Específicos'}</span><span>${esc(tn)}</span>${q.dud?'<span class="pill w">Clave pendiente de confirmar</span>':''}</div>
+  <div class="qtext">${rich(q.q)}</div>`;
+  if(q.data)h+=`<div class="data">${rich(q.data)}</div>`;
+  if(q.table)h+=`<div class="scroll"><table class="t"><tr><th>#</th><th>Componente</th><th>e (m)</th><th>λ (W/m·K)</th></tr>${q.table.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  if(q.figs)h+=`<div class="figs">${q.figs.map(f=>`<img src="img/${esc(f)}" alt="Figura de la pregunta" loading="lazy">`).join('')}</div>`;
+  const rev=o.review,mine=o.mine;
+  h+=`<div class="opts">`+q.o.map((t,k)=>{if(t==='—')return'';const l=L[k];
+    let cls='',pr=mine===l;if(rev){if(l===q.ok)cls='ok';else if(pr)cls='ko'}
+    return `<button class="opt ${cls}" data-l="${l}" aria-pressed="${!rev&&pr}"${rev?' disabled':''}><span class="l">${l.toUpperCase()}</span><span>${rich(t)}${rev&&l===q.ok?' ✓':''}${rev&&pr&&l!==q.ok?' ✗':''}</span></button>`}).join('')+`</div>`;
+  if(rev){
+    const ch=(DB.changes||{})[q.id];
+    h+=`<div class="mine">${mine?(mine===q.ok?`<span class="pill ok">Acertada</span> Marcaste la ${mine.toUpperCase()}.`:`<span class="pill ko">Fallada</span> Marcaste la ${mine.toUpperCase()}; la correcta es la ${q.ok.toUpperCase()}.`):`<span class="pill">En blanco</span> La correcta es la ${q.ok.toUpperCase()}.`}</div>`;
+    if(ch&&(!o.when||o.when<Date.parse(ch.date)))h+=`<div class="dud" style="margin-top:8px">Clave corregida el ${esc(ch.date)}: antes se daba por buena la ${esc(String(ch.from).toUpperCase())}. ${esc(ch.note||'')} La nota de este examen ya está recalculada.</div>`;
+    if(q.calc)h+=`<div class="calc" style="margin-top:10px">${q.calc.map(c=>`<div>${rich(c)}</div>`).join('')}</div>`;
+    h+=`<div class="ex"><div class="y"><b>Correcta ${q.ok.toUpperCase()}:</b> ${rich(q.y)}</div>`+L.split('').filter(l=>l!==q.ok&&q.w[l]&&q.o[L.indexOf(l)]&&q.o[L.indexOf(l)]!=='—').map(l=>`<div class="n"><b>${l.toUpperCase()} incorrecta:</b> ${rich(q.w[l])}</div>`).join('')+`</div>`;
+    (q.notes||[]).forEach(n=>h+=`<div class="note" style="margin-top:8px">${rich(n)}</div>`);
+    (q.dud||[]).forEach(n=>h+=`<div class="dud" style="margin-top:8px"><b>Pendiente del profesor:</b> ${esc(n)}</div>`);
+    h+=`<div class="ref" style="margin-top:8px">${rich(q.ref)}</div>`;
+  }
+  return h+`</article>`;
+}
+
+/* ---------- resultado y revisión ---------- */
+function viewResult(eid,timeUp){
+  stop();setHeader();scrollTo(0,0);
+  const e=U.exams.find(x=>x.id===eid);if(!e)return viewHome();
+  const g=grade(e.qids,e.ans);const pass=g.nota>=PASS;let filt='all';
+  const blk=(b,t)=>{const p=g.per[b];return p.n?`<div class="row"><div><b>${t}</b><small>${p.A} aciertos · ${p.F} fallos · ${p.Bl} en blanco</small></div><b>${nota1(Math.max(0,p.A-p.F/4)*10/p.n)}</b><div class="barbg"><i style="width:${p.A/p.n*100}%"></i></div></div>`:''};
+  app.innerHTML=`<section class="score"><div class="wrap">
+   <div class="muted" style="color:var(--lime)">${e.mode==='sim'?'Simulacro':'Repaso de fallos'} · ${fmtD(e.end)} · ${fmtT((e.end-e.start)/1000)} empleados${e.timeUp?' · se acabó el tiempo':''}</div>
+   <div class="big" style="margin-top:6px">${nota1(g.nota)}</div>
+   <span class="pass" style="background:${pass?'var(--lime)':'var(--co)'};color:${pass?'var(--g)':'#2a0d07'}">${pass?'Aprobado':'Suspenso'} · se aprueba con 8</span>
+   <p style="color:var(--lime);margin:10px 0 0">${g.A} aciertos − ${g.F} fallos / 4 = ${nota1(g.net)} aciertos netos de ${g.N}. ${g.Bl} en blanco.</p></div></section>
+   <div class="wrap"><div class="sec"><div class="rows">${blk('B','Conocimientos básicos')}${blk('E','Conocimientos específicos')}</div></div>
+   <div class="sec"><h2>Revisión</h2><div class="grid" id="rg"></div>
+   <div class="filters" id="fl"><button data-f="all" aria-pressed="true">Todas (${g.N})</button><button data-f="ko" aria-pressed="false">Fallos (${g.F})</button><button data-f="bl" aria-pressed="false">En blanco (${g.Bl})</button><button data-f="ok" aria-pressed="false">Acertadas (${g.A})</button></div>
+   <div id="rl"></div></div>
+   <div class="qnav"><button class="btn alt" id="bk">Volver al inicio</button></div></div>`;
+  const st_=id=>{const a=e.ans[id];return !a?'bl':a===QI[id].ok?'ok':'ko'};
+  $('#rg').innerHTML=e.qids.map((id,k)=>QI[id]?`<button data-k="${k}" class="r-${st_(id)==='ok'?'ok':st_(id)==='ko'?'ko':''}" aria-label="Pregunta ${k+1}">${k+1}</button>`:'').join('');
+  const draw=()=>{$('#rl').innerHTML=e.qids.map((id,k)=>QI[id]&&(filt==='all'||st_(id)===filt)?`<div id="r${k}">${qHTML(QI[id],k+1,{review:true,mine:e.ans[id],when:e.end})}</div>`:'').join('')||'<p class="muted">No hay preguntas en este filtro.</p>'};
+  $('#fl').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;$('#fl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+  $('#rg').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt='all';$('#fl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));draw();document.getElementById('r'+b.dataset.k)?.scrollIntoView({behavior:'smooth'})});
+  $('#bk').onclick=viewHome;draw();
+  if(timeUp)dialog('Se acabó el tiempo','<p>El examen se ha entregado automáticamente con las respuestas que tenías.</p>',[['Ver resultado','']]);
+}
+
+function viewHistory(){
+  stop();setHeader();scrollTo(0,0);
+  const ex=[...U.exams].reverse();
+  app.innerHTML=`<div class="wrap"><div class="sec"><h1 style="font-size:34px">Historial</h1><p class="muted">Pulsa un examen para ver todas las preguntas, tus respuestas y la explicación de cada opción.</p>
+   <div class="rows">${ex.map(e=>{const g=grade(e.qids,e.ans);return `<button class="row" data-id="${esc(e.id)}"><div><b>${e.mode==='sim'?'Simulacro':'Repaso de fallos'} · ${fmtD(e.end)}</b><small>${g.A} aciertos · ${g.F} fallos · ${g.Bl} en blanco · ${fmtT((e.end-e.start)/1000)}</small></div><span class="pill ${g.nota>=PASS?'ok':'ko'}" style="font-size:16px">${nota1(g.nota)}</span></button>`}).join('')||'<p class="muted">Todavía no hay exámenes.</p>'}</div>
+   <div class="qnav"><button class="btn alt" id="bk">Volver</button></div></div></div>`;
+  app.querySelectorAll('.row').forEach(b=>b.onclick=()=>viewResult(b.dataset.id));$('#bk').onclick=viewHome;
+}
+
+/* ---------- práctica por temas ---------- */
+function viewPractice(){
+  stop();setHeader();scrollTo(0,0);const log=answerLog();
+  const row=t=>{const qs=Q.filter(q=>q.b===t.b&&q.t===t.t);const done=qs.filter(q=>log[q.id]);const ok=done.filter(q=>log[q.id][log[q.id].length-1].ok).length;
+    const pct=done.length?ok/done.length*100:0;
+    return `<button class="row" data-b="${t.b}" data-t="${t.t}"><div><b>${esc(t.name)}</b><small>${qs.length} preguntas · vistas ${done.length}${done.length?` · ${Math.round(pct)} % bien la última vez`:''}</small></div><span class="pill">Practicar</span><div class="barbg"><i class="${pct<60&&done.length?'lo':''}" style="width:${done.length/qs.length*100}%"></i></div></button>`};
+  app.innerHTML=`<div class="wrap"><div class="sec"><h1 style="font-size:34px">Práctica por temas</h1><p class="muted">Sin reloj. Al contestar ves al momento si está bien y por qué. Primero salen las preguntas que aún no has visto. La barra indica cuántas has visto de ese tema.</p>
+   <h2 style="font-size:22px;margin:18px 0 10px">Conocimientos básicos</h2><div class="rows">${DB.topics.filter(t=>t.b==='B').map(row).join('')}</div>
+   <h2 style="font-size:22px;margin:18px 0 10px">Conocimientos específicos</h2><div class="rows">${DB.topics.filter(t=>t.b==='E').map(row).join('')}</div>
+   <div class="qnav"><button class="btn alt" id="bk">Volver</button></div></div></div>`;
+  app.querySelectorAll('.row').forEach(b=>b.onclick=()=>runPractice(b.dataset.b,b.dataset.t));$('#bk').onclick=viewHome;
+}
+function runPractice(b,t){
+  const seen=seenCount();
+  const list=shuffle(Q.filter(q=>q.b===b&&q.t===t)).sort((x,y)=>(seen[x.id]||0)-(seen[y.id]||0)).map(q=>q.id);
+  const tn=DB.topics.find(x=>x.b===b&&x.t===t).short;let i=0,ok=0,n=0;
+  const draw=(ans)=>{const id=list[i],q=QI[id];scrollTo(0,0);
+    app.innerHTML=`<div class="bar"><div class="wrap"><span class="prog" style="color:#fff">${esc(tn)}</span><span class="prog">${n?`${ok} de ${n} bien`:''} · ${i+1}/${list.length}</span><button class="btn lime" id="ex" style="min-height:44px">Terminar</button></div></div>
+     <div class="wrap">${qHTML(q,i+1,ans?{review:true,mine:ans}:{exam:true})}
+     <div class="qnav">${ans?`<button class="btn" id="nx">${i<list.length-1?'Siguiente pregunta':'Terminar'}</button>`:'<p class="muted">Toca una opción para corregirla.</p>'}</div></div>`;
+    $('#ex').onclick=()=>{n?dialog('Práctica terminada',`<p>${ok} de ${n} bien en ${esc(tn)}.</p>`,[['Volver a temas','',viewPractice]]):viewPractice()};
+    if(!ans)app.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{const a=btn.dataset.l;n++;if(a===q.ok)ok++;
+      const r=U.prac[id]||(U.prac[id]={h:[]});r.h.push({ts:Date.now(),a});if(r.h.length>20)r.h.shift();saveU();draw(a)});
+    else $('#nx').onclick=()=>{if(i<list.length-1){i++;draw()}else $('#ex').click()};
+  };draw();
+}
+
+/* ---------- estadísticas ---------- */
+function viewStats(){
+  stop();setHeader();scrollTo(0,0);
+  const ex=U.exams.filter(e=>e.mode==='sim');const pts=ex.map(e=>({t:e.end,n:grade(e.qids,e.ans).nota}));
+  const log=answerLog();
+  const tops=DB.topics.map(t=>{let A=0,T=0;Q.filter(q=>q.b===t.b&&q.t===t.t).forEach(q=>(log[q.id]||[]).forEach(x=>{T++;if(x.ok)A++}));return {...t,A,T,p:T?A/T:null}});
+  const weak=tops.filter(t=>t.T>=3).sort((a,b)=>a.p-b.p).slice(0,3);
+  app.innerHTML=`<div class="wrap"><div class="sec"><h1 style="font-size:34px">Estadísticas</h1>
+   <div class="sec"><h2>Nota de los simulacros</h2>${pts.length?'<svg class="chart" id="ch" role="img" aria-label="Evolución de la nota"></svg>':'<p class="muted">Haz tu primer simulacro para ver la evolución.</p>'}</div>
+   ${weak.length?`<div class="sec"><h2>Temas a reforzar</h2><p>${weak.map(t=>`<b>${esc(t.short)}</b> (${Math.round(t.p*100)} %)`).join(' · ')}</p></div>`:''}
+   <div class="sec"><h2>Aciertos por tema</h2><p class="muted">Todas tus respuestas, de exámenes y de práctica. En naranja, los temas por debajo del 60 %.</p>
+   <div class="rows">${tops.map(t=>`<div class="row"><div><b>${esc(t.name)}</b><small>${t.T?`${t.A} de ${t.T} respuestas bien`:'Sin respuestas todavía'}</small></div><b>${t.T?Math.round(t.p*100)+' %':'—'}</b><div class="barbg"><i class="${t.T&&t.p<.6?'lo':''}" style="width:${t.T?t.p*100:0}%"></i></div></div>`).join('')}</div></div>
+   <div class="qnav"><button class="btn alt" id="bk">Volver</button></div></div></div>`;
+  $('#bk').onclick=viewHome;
+  const svg=$('#ch');if(!svg)return;
+  const draw=()=>{const W=svg.clientWidth||600,H=220,pl=34,pr=12,pt=12,pb=26;const x=i=>pl+(pts.length<2?(W-pl-pr)/2:i*(W-pl-pr)/(pts.length-1)),y=v=>pt+(10-v)*(H-pt-pb)/10;
+    let s=[0,2,4,6,8,10].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity="${v===8?.6:.12}" ${v===8?'stroke-dasharray="5 4"':''}/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${v}</text>`).join('');
+    s+=`<text x="${W-pr}" y="${y(8)-5}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".7">aprobado</text>`;
+    s+=`<polyline fill="none" stroke="#0f6b5d" stroke-width="2.5" points="${pts.map((p,i)=>x(i)+','+y(p.n)).join(' ')}"/>`;
+    s+=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.n)}" r="5" fill="${p.n>=PASS?'#0f6b5d':'#ff6f59'}"><title>${nota1(p.n)} · ${fmtD(p.t)}</title></circle>`).join('');
+    s+=`<text x="${pl}" y="${H-6}" font-size="12" fill="currentColor" fill-opacity=".6">1.º</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${pts.length}.º</text>`;
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s};
+  const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+
+/* ---------- copia de seguridad ---------- */
+function viewBackup(){
+  stop();setHeader();scrollTo(0,0);
+  const pack=JSON.stringify({app:'rite',v:1,user:users()[U._key],data:{exams:U.exams,prac:U.prac}});
+  app.innerHTML=`<div class="wrap"><div class="sec"><h1 style="font-size:34px">Copia de seguridad</h1>
+   <p>Tu historial solo está en este móvil. Para pasarlo a otro, copia el texto de abajo y guárdalo donde quieras (una nota, un correo o un mensaje a ti mismo). En el otro móvil, crea la sesión pulsando «Importar» con ese texto.</p>
+   <div class="panel"><h2 style="font-size:20px">Exportar</h2><textarea id="ta" rows="5" readonly style="margin-top:10px;font-size:13px">${esc(pack)}</textarea>
+    <div class="qnav"><button class="btn" id="cp">Copiar texto</button></div><div id="cpm" class="muted"></div></div>
+   <div class="panel" style="margin-top:16px"><h2 style="font-size:20px">Importar</h2><p class="muted">Pega el texto de una copia o elige el archivo donde lo guardaste. Se añaden los exámenes que no tengas ya en este usuario.</p>
+    <textarea id="ti" rows="4" placeholder="Pega aquí la copia" style="font-size:13px"></textarea>
+    <label for="fi">O elige un archivo de texto</label><input type="file" id="fi" accept=".txt,.json,text/plain,application/json">
+    <div class="qnav"><button class="btn" id="im">Importar</button></div><div id="imm"></div></div>
+   <div class="qnav"><button class="btn alt" id="bk">Volver</button></div></div></div>`;
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(pack);$('#cpm').textContent='Copiado.'}catch(e){$('#ta').select();$('#cpm').textContent='No se ha podido copiar automáticamente: el texto está seleccionado, cópialo a mano.'}};
+  $('#fi').onchange=async ev=>{const f=ev.target.files[0];if(f)$('#ti').value=await f.text()};
+  $('#im').onclick=()=>{let d;try{d=JSON.parse($('#ti').value);if(d.app!=='rite')throw 0}catch(e){$('#imm').innerHTML='<div class="err">El texto no es una copia válida del simulador.</div>';return}
+    const have=new Set(U.exams.map(e=>e.id));const add=(d.data.exams||[]).filter(e=>!have.has(e.id));
+    U.exams=[...U.exams,...add].sort((a,b)=>a.end-b.end);
+    Object.entries(d.data.prac||{}).forEach(([id,r])=>{const cur=U.prac[id]||(U.prac[id]={h:[]});const ts=new Set(cur.h.map(x=>x.ts));r.h.forEach(x=>{if(!ts.has(x.ts))cur.h.push(x)});cur.h.sort((a,b)=>a.ts-b.ts)});
+    saveU();$('#imm').innerHTML=`<p class="muted">Importado: ${add.length===1?'1 examen nuevo':add.length+' exámenes nuevos'} y tu práctica por temas.</p>`};
+  $('#bk').onclick=viewHome;
+}
+
+/* ---------- arranque ---------- */
+$('#homeBtn').onclick=()=>{if(U?.active)return dialog('Examen en curso','<p>El reloj sigue corriendo. ¿Quieres seguir con el examen?</p>',[['Seguir','',runExam]]);viewHome()};
+$('#outBtn').onclick=()=>{const go=()=>{st.del(NS+':s');viewLogin()};
+  U?.active?dialog('Salir','<p>Tienes un examen en curso. El reloj seguirá corriendo y podrás continuar al volver a entrar.</p>',[['Salir','co',go],['Cancelar','alt']]):go()};
+(async()=>{
+  try{
+    const r=await fetch('questions.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const reader=r.body?.getReader();let txt='';
+    if(reader){const dec=new TextDecoder();let got=0;for(;;){const {done,value}=await reader.read();if(done)break;got+=value.length;txt+=dec.decode(value,{stream:true});$('#loadMsg').textContent=`Descargando el banco de preguntas: ${Math.round(got/1024)} KB`}txt+=dec.decode()}
+    else txt=await r.text();
+    DB=JSON.parse(txt);Q=DB.questions;Q.forEach(q=>QI[q.id]=q);
+  }catch(e){app.innerHTML=`<div class="wrap"><div class="err" style="margin-top:20px">No se han podido cargar las preguntas. Comprueba la conexión y recarga la página.</div></div>`;return}
+  await restoreStore();let key=st.get(NS+':s');
+  const us=users();
+  if(key&&us[key]){me=us[key].name;U=loadU(key);U._key=key;viewHome()}else viewLogin();
+})();
+}
+</script>
+</body>
+</html>
